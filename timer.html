@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Timer Debat - Gebyar Ekstrakulikuler 2025</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --glass: rgba(255,255,255,0.08);
+      --stroke: rgba(255,255,255,0.12);
+    }
+    html, body { height: 100%; }
+    body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--stroke);
+    }
+    .shine {
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.22) 50%, rgba(255,255,255,0) 100%);
+      filter: blur(8px);
+      opacity: 0.25;
+    }
+    @keyframes breathe {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+    }
+    .breathe { animation: breathe 2.2s ease-in-out infinite; }
+    @keyframes pop {
+      0% { transform: translateY(6px) scale(0.95); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .pop { animation: pop .35s cubic-bezier(.2,.8,.2,1); }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .35); }
+      50% { box-shadow: 0 0 0 16px rgba(34, 197, 94, 0); }
+    }
+    .pulse-glow { animation: pulseGlow 1.6s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-900 via-violet-900 to-fuchsia-900 text-white selection:bg-fuchsia-500/60 selection:text-white">
+  <div class="absolute inset-0 pointer-events-none">
+    <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
+    <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-indigo-500/20 blur-3xl"></div>
+  </div>
+
+  <header class="relative z-10 max-w-7xl mx-auto px-6 pt-10 pb-6">
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs uppercase tracking-widest text-fuchsia-200/90">
+          <span class="text-lg">⏱️</span> Timer Lomba Debat
+        </div>
+        <h1 class="mt-4 text-3xl md:text-5xl font-extrabold leading-tight">
+          Gebyar Ekstrakulikuler MAN Kapuas Tahun 2025
+        </h1>
+        <p class="mt-3 text-fuchsia-100/90">Selamat bertanding dan beradu argumen, junjung tinggi sportivitas menuju generasi emas.</p>
+      </div>
+      <div class="flex gap-3">
+        <button id="stopAllBtn" class="glass hover:bg-white/10 transition-colors px-4 py-2 rounded-xl font-semibold">
+          ⏸️ Hentikan Semua
+        </button>
+        <button id="resetAllBtn" class="bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 transition-colors px-4 py-2 rounded-xl font-semibold">
+          🔄 Reset Semua
+        </button>
+        <button id="globalStage" class="glass hover:bg-white/10 transition-colors px-4 py-2 rounded-xl font-semibold hidden">
+          ⛶ Layar Penuh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 max-w-7xl mx-auto px-6 pb-10">
+    <section id="grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></section>
+  </main>
+
+  <footer class="relative z-10 max-w-7xl mx-auto px-6 pb-10">
+    <div class="glass rounded-2xl p-4 text-center text-sm text-fuchsia-100/80">
+      © Gebyar Ekstrakulikuler 2025 - Panitia Lomba Debat Bahasa Indonesia
+    </div>
+  </footer>
+
+  <!-- Stage Overlay -->
+  <div id="stageOverlay" class="fixed inset-0 z-40 hidden">
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+    <div class="relative h-full w-full p-6 flex flex-col">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div id="stageIcon" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-indigo-500 flex items-center justify-center text-2xl">🎙️</div>
+          <div>
+            <div id="stageMeta" class="text-sm text-white/70">Durasi: 00 menit</div>
+            <div id="stageLabel" class="text-xl md:text-2xl font-bold">Label</div>
+          </div>
+        </div>
+        <div id="stagePoi" class="hidden text-sm font-semibold px-4 py-2 rounded-full border"></div>
+      </div>
+
+      <div class="flex-1 flex items-center justify-center">
+        <div id="stageTime" class="text-[16vw] leading-none font-extrabold tabular-nums tracking-tighter drop-shadow-lg">00:00</div>
+      </div>
+
+      <div class="mt-4">
+        <div class="h-3 rounded-full bg-white/10 overflow-hidden">
+          <div id="stageBar" class="h-full w-0 bg-gradient-to-r from-fuchsia-500 to-indigo-500 transition-[width] duration-300"></div>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button id="stageToggle" class="px-5 py-3 rounded-2xl font-semibold glass hover:bg-white/10 transition-colors">⏸️ Jeda</button>
+        <button id="stageReset" class="px-5 py-3 rounded-2xl font-semibold bg-white/10 hover:bg-white/20 transition-colors">🔄 Reset</button>
+        <button id="stageExit" class="px-5 py-3 rounded-2xl font-semibold bg-gradient-to-r from-rose-500 to-fuchsia-500 hover:from-rose-400 hover:to-fuchsia-400 transition-colors">✖️ Keluar Layar Penuh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Popup -->
+  <div id="popupOverlay" class="fixed inset-0 z-[60] hidden">
+    <div class="absolute inset-0 bg-black/70"></div>
+    <div class="relative h-full w-full flex items-center justify-center p-6">
+      <div id="popupCard" class="glass rounded-3xl p-10 md:p-12 max-w-3xl w-full text-center pop">
+        <div id="popupBadge" class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold mb-6"></div>
+        <h2 id="popupTitle" class="text-4xl md:text-5xl font-extrabold mb-4"></h2>
+        <p id="popupDesc" class="text-fuchsia-100/95 text-lg md:text-xl mb-8"></p>
+        <div class="flex items-center justify-center gap-3">
+          <button id="popupClose" class="px-5 py-2.5 rounded-xl font-semibold glass hover:bg-white/10 transition-colors">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Data timer
+    const timersConfig = [
+      { id: 'arg3', label: 'Membuat Argumen', duration: 3 * 60, group: 'general', colorFrom: 'from-sky-500', colorTo: 'to-cyan-500', emoji: '📝' },
+      { id: 'arg5', label: 'Membuat Argumen', duration: 5 * 60, group: 'general', colorFrom: 'from-sky-500', colorTo: 'to-cyan-500', emoji: '📝' },
+      { id: 'p1_7', label: 'Pembicara 1', duration: 7 * 60, group: 'p1', colorFrom: 'from-emerald-500', colorTo: 'to-lime-500', emoji: '🎤' },
+      { id: 'p1_5', label: 'Pembicara 1', duration: 5 * 60, group: 'p1', colorFrom: 'from-emerald-500', colorTo: 'to-lime-500', emoji: '🎤' },
+      { id: 'p23_13', label: 'Pembicara 2 / 3', duration: 13 * 60, group: 'p23', colorFrom: 'from-fuchsia-500', colorTo: 'to-indigo-500', emoji: '🎙️' },
+      { id: 'p23_15', label: 'Pembicara 2 / 3', duration: 15 * 60, group: 'p23', colorFrom: 'from-fuchsia-500', colorTo: 'to-indigo-500', emoji: '🎙️' },
+      { id: 'p1_close_3', label: 'Argumen Penutup Pembicara 1', duration: 3 * 60, group: 'p1', colorFrom: 'from-amber-500', colorTo: 'to-orange-500', emoji: '🔚' },
+    ];
+
+    // State
+    const state = {};
+    const grid = document.getElementById('grid');
+    const stopAllBtn = document.getElementById('stopAllBtn');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+
+    // Popup elements
+    const popupOverlay = document.getElementById('popupOverlay');
+    const popupCard = document.getElementById('popupCard');
+    const popupTitle = document.getElementById('popupTitle');
+    const popupDesc = document.getElementById('popupDesc');
+    const popupBadge = document.getElementById('popupBadge');
+    const popupClose = document.getElementById('popupClose');
+
+    let popupAutoHide = null;
+
+    function showPopup({ title, desc, theme='neutral', badge='' }) {
+      // Clear previous auto hide
+      if (popupAutoHide) {
+        clearTimeout(popupAutoHide);
+        popupAutoHide = null;
+      }
+      popupTitle.textContent = title;
+      popupDesc.textContent = desc;
+
+      // Badge and theme colors
+      popupBadge.textContent = '';
+      popupBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-4';
+      if (badge) {
+        popupBadge.textContent = badge;
+      }
+      popupCard.className = 'glass rounded-3xl p-8 max-w-xl w-full text-center pop';
+
+      // Theme switch
+      if (theme === 'allow') {
+        popupBadge.classList.add('bg-emerald-500/20', 'text-emerald-100', 'border', 'border-emerald-400/30');
+        popupCard.classList.add('ring-2', 'ring-emerald-400/40', 'pulse-glow');
+      } else if (theme === 'close') {
+        popupBadge.classList.add('bg-rose-500/20', 'text-rose-100', 'border', 'border-rose-400/30');
+        popupCard.classList.add('ring-2', 'ring-rose-400/40');
+      } else if (theme === 'end') {
+        popupBadge.classList.add('bg-fuchsia-500/20', 'text-fuchsia-100', 'border', 'border-fuchsia-400/30');
+        popupCard.classList.add('ring-2', 'ring-fuchsia-400/40');
+      } else {
+        popupBadge.classList.add('bg-white/10', 'text-white/90');
+      }
+
+      popupOverlay.classList.remove('hidden');
+
+      // Auto hide after 4.5s (still closable manually)
+      popupAutoHide = setTimeout(() => {
+        popupOverlay.classList.add('hidden');
+      }, 4500);
+    }
+
+    popupClose.addEventListener('click', () => {
+      popupOverlay.classList.add('hidden');
+      if (popupAutoHide) {
+        clearTimeout(popupAutoHide);
+        popupAutoHide = null;
+      }
+    });
+
+    // Utilities
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function pauseOthers(exceptId) {
+      Object.values(state).forEach(t => {
+        if (t.id !== exceptId) {
+          if (t.running) toggleRun(t.id, false);
+        }
+      });
+    }
+
+    // Create cards
+    timersConfig.forEach(cfg => {
+      const card = document.createElement('article');
+      card.className = 'relative glass rounded-3xl p-5 md:p-6 hover:bg-white/10/20 transition-colors';
+
+      // Decorative shine
+      const shine = document.createElement('div');
+      shine.className = 'shine absolute -top-1 -left-1 right-0 h-px rounded-full';
+      card.appendChild(shine);
+
+      // Header
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between gap-3';
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'flex items-center gap-3';
+      const icon = document.createElement('div');
+      icon.className = `w-10 h-10 rounded-2xl bg-gradient-to-br ${cfg.colorFrom} ${cfg.colorTo} flex items-center justify-center text-xl`;
+      icon.textContent = cfg.emoji;
+      const title = document.createElement('div');
+      title.innerHTML = `<div class="text-sm text-white/70">Durasi: ${Math.floor(cfg.duration/60)} menit</div>
+                         <h3 class="text-lg font-bold">${cfg.label}</h3>`;
+      titleWrap.appendChild(icon);
+      titleWrap.appendChild(title);
+      header.appendChild(titleWrap);
+
+      // Interupsi badge (only for p23)
+      const poi = document.createElement('div');
+      poi.className = 'text-xs font-semibold px-3 py-1.5 rounded-full border hidden';
+      header.appendChild(poi);
+
+      card.appendChild(header);
+
+      // Time display
+      const time = document.createElement('div');
+      time.className = 'mt-4 text-5xl md:text-6xl font-extrabold tracking-tighter tabular-nums';
+      time.textContent = formatTime(cfg.duration);
+      card.appendChild(time);
+
+      // Progress bar
+      const barWrap = document.createElement('div');
+      barWrap.className = 'mt-4 h-2 w-full rounded-full bg-white/10 overflow-hidden';
+      const bar = document.createElement('div');
+      bar.className = `h-full w-0 bg-gradient-to-r ${cfg.colorFrom} ${cfg.colorTo} transition-[width] duration-300`;
+      barWrap.appendChild(bar);
+      card.appendChild(barWrap);
+
+      // Controls
+      const ctrls = document.createElement('div');
+      ctrls.className = 'mt-5 flex items-center gap-3';
+      const toggleBtn = document.createElement('button');
+      toggleBtn.className = 'px-4 py-2 rounded-xl font-semibold glass hover:bg-white/10 transition-colors';
+      toggleBtn.textContent = '▶️ Mulai';
+      const resetBtn = document.createElement('button');
+      resetBtn.className = 'px-4 py-2 rounded-xl font-semibold bg-white/10 hover:bg-white/20 transition-colors';
+      resetBtn.textContent = '🔄 Reset';
+      const fullscreenBtn = document.createElement('button');
+      fullscreenBtn.className = 'px-4 py-2 rounded-xl font-semibold bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 transition-colors';
+      fullscreenBtn.textContent = '⛶ Layar Penuh';
+      ctrls.appendChild(toggleBtn);
+      ctrls.appendChild(resetBtn);
+      ctrls.appendChild(fullscreenBtn);
+      card.appendChild(ctrls);
+
+      grid.appendChild(card);
+
+      // Initialize state
+      state[cfg.id] = {
+        id: cfg.id,
+        label: cfg.label,
+        group: cfg.group,
+        duration: cfg.duration,
+        running: false,
+        startAt: null,
+        pausedTotal: 0,
+        pausedAt: null,
+        allowShown: false,
+        closeShown: false,
+        endShown: false,
+        // DOM refs
+        card, time, bar, toggleBtn, resetBtn, poi, icon, fullscreenBtn
+      };
+
+      // POI badge initial visibility for p23
+      if (cfg.group === 'p23') {
+        poi.classList.remove('hidden');
+        poi.textContent = 'Interupsi: Belum dibuka';
+        poi.classList.add('border-white/20', 'text-white/80', 'bg-white/5');
+      }
+
+      // Events
+      toggleBtn.addEventListener('click', () => {
+        const t = state[cfg.id];
+        if (!t.running) {
+          pauseOthers(cfg.id);
+          toggleRun(cfg.id, true);
+        } else {
+          toggleRun(cfg.id, false);
+        }
+      });
+
+      resetBtn.addEventListener('click', () => resetTimer(cfg.id));
+      fullscreenBtn.addEventListener('click', () => enterStage(cfg.id));
+    });
+
+    // Global controls
+    stopAllBtn.addEventListener('click', () => pauseOthers(null));
+    resetAllBtn.addEventListener('click', () => {
+      Object.keys(state).forEach(resetTimer);
+    });
+
+    // Stage (fullscreen-like) overlay
+    const stageOverlay = document.getElementById('stageOverlay');
+    const stageTime = document.getElementById('stageTime');
+    const stageBar = document.getElementById('stageBar');
+    const stageLabel = document.getElementById('stageLabel');
+    const stageMeta = document.getElementById('stageMeta');
+    const stageIcon = document.getElementById('stageIcon');
+    const stagePoi = document.getElementById('stagePoi');
+    const stageToggle = document.getElementById('stageToggle');
+    const stageReset = document.getElementById('stageReset');
+    const stageExit = document.getElementById('stageExit');
+
+    let stageCurrentId = null;
+
+    function enterStage(id) {
+      stageCurrentId = id;
+      const t = state[id];
+      if (!t) return;
+      stageOverlay.classList.remove('hidden');
+      stageIcon.className = t.icon.className;
+      stageIcon.textContent = t.icon.textContent;
+      stageLabel.textContent = t.label;
+      stageMeta.textContent = `Durasi: ${Math.floor(t.duration/60)} menit`;
+      stagePoi.className = 'hidden text-sm font-semibold px-4 py-2 rounded-full border';
+      if (t.group === 'p23') {
+        stagePoi.classList.remove('hidden');
+        stagePoi.textContent = 'Interupsi: Belum dibuka';
+        stagePoi.classList.add('border-white/20','bg-white/5','text-white/80');
+      }
+      stageTime.textContent = t.time.textContent;
+      stageBar.style.width = t.bar.style.width;
+      stageToggle.textContent = t.running ? '⏸️ Jeda' : '▶️ Lanjut';
+    }
+
+    function exitStage() {
+      stageCurrentId = null;
+      stageOverlay.classList.add('hidden');
+    }
+
+    stageExit.addEventListener('click', exitStage);
+    stageReset.addEventListener('click', () => {
+      if (stageCurrentId) resetTimer(stageCurrentId);
+    });
+    stageToggle.addEventListener('click', () => {
+      if (stageCurrentId) {
+        const t = state[stageCurrentId];
+        toggleRun(stageCurrentId, !t.running);
+        stageToggle.textContent = t.running ? '⏸️ Jeda' : '▶️ Lanjut';
+      }
+    });
+
+    function toggleRun(id, makeRun) {
+      const t = state[id];
+      if (!t) return;
+
+      const globalStageBtn = document.getElementById('globalStage');
+      if (makeRun) {
+        // Start or resume
+        if (!t.startAt) {
+          t.startAt = Date.now();
+          t.pausedTotal = 0;
+          t.pausedAt = null;
+        } else if (t.pausedAt) {
+          t.pausedTotal += Date.now() - t.pausedAt;
+          t.pausedAt = null;
+        }
+        t.running = true;
+        t.toggleBtn.textContent = '⏸️ Jeda';
+        t.card.classList.add('breathe');
+        t.icon.classList.add('animate-pulse');
+        globalStageBtn.classList.remove('hidden');
+        globalStageBtn.onclick = () => enterStage(id);
+      } else {
+        // Pause
+        if (t.running && !t.pausedAt) {
+          t.pausedAt = Date.now();
+        }
+        t.running = false;
+        t.toggleBtn.textContent = '▶️ Lanjut';
+        t.card.classList.remove('breathe');
+        t.icon.classList.remove('animate-pulse');
+        const globalStageBtn = document.getElementById('globalStage');
+        globalStageBtn.classList.add('hidden');
+      }
+    }
+
+    function resetTimer(id) {
+      const t = state[id];
+      if (!t) return;
+      t.running = false;
+      t.startAt = null;
+      t.pausedTotal = 0;
+      t.pausedAt = null;
+      t.allowShown = false;
+      t.closeShown = false;
+      t.endShown = false;
+      t.time.textContent = formatTime(t.duration);
+      t.bar.style.width = '0%';
+      t.toggleBtn.textContent = '▶️ Mulai';
+      t.card.classList.remove('breathe');
+      t.icon.classList.remove('animate-pulse');
+
+      // Reset POI badge
+      if (t.group === 'p23') {
+        t.poi.className = 'text-xs font-semibold px-3 py-1.5 rounded-full border';
+        t.poi.classList.add('border-white/20', 'text-white/80', 'bg-white/5');
+        t.poi.textContent = 'Interupsi: Belum dibuka';
+      }
+    }
+
+    function updateTimer(t, now) {
+      if (!t.startAt) return { remaining: t.duration, elapsed: 0, ratio: 0 };
+
+      let elapsed = Math.floor((now - t.startAt - t.pausedTotal) / 1000);
+      if (!t.running && t.pausedAt) {
+        elapsed = Math.floor((t.pausedAt - t.startAt - t.pausedTotal) / 1000);
+      }
+      if (elapsed < 0) elapsed = 0;
+
+      let remaining = t.duration - elapsed;
+      if (remaining < 0) remaining = 0;
+
+      const ratio = 1 - (remaining / t.duration);
+      return { remaining, elapsed, ratio };
+    }
+
+    function setPoiBadge(t, status) {
+      // status: 'before', 'allow', 'close'
+      if (t.group !== 'p23') return;
+      t.poi.className = 'text-xs font-semibold px-3 py-1.5 rounded-full border';
+      if (status === 'allow') {
+        t.poi.classList.add('border-emerald-400/40', 'bg-emerald-400/15', 'text-emerald-100');
+        t.poi.textContent = 'Interupsi: Diperbolehkan';
+      } else if (status === 'close') {
+        t.poi.classList.add('border-rose-400/40', 'bg-rose-400/15', 'text-rose-100');
+        t.poi.textContent = 'Interupsi: Ditutup';
+      } else {
+        t.poi.classList.add('border-white/20', 'bg-white/5', 'text-white/80');
+        t.poi.textContent = 'Interupsi: Belum dibuka';
+      }
+    }
+
+    // Main loop
+    function tick() {
+      const now = Date.now();
+
+      Object.values(state).forEach(t => {
+        const { remaining, elapsed, ratio } = updateTimer(t, now);
+
+        // Update UI
+        const formatted = formatTime(remaining);
+        t.time.textContent = formatted;
+        t.bar.style.width = `${Math.min(100, Math.max(0, ratio * 100))}%`;
+        if (stageCurrentId === t.id) {
+          stageTime.textContent = formatted;
+          stageBar.style.width = t.bar.style.width;
+          stageToggle.textContent = t.running ? '⏸️ Jeda' : '▶️ Lanjut';
+          if (t.group === 'p23') {
+            if (t.closeShown) {
+              stagePoi.className = 'text-sm font-semibold px-4 py-2 rounded-full border border-rose-400/40 bg-rose-400/15 text-rose-100';
+              stagePoi.textContent = 'Interupsi: Ditutup';
+            } else if (t.allowShown) {
+              stagePoi.className = 'text-sm font-semibold px-4 py-2 rounded-full border border-emerald-400/40 bg-emerald-400/15 text-emerald-100';
+              stagePoi.textContent = 'Interupsi: Diperbolehkan';
+            } else {
+              stagePoi.className = 'text-sm font-semibold px-4 py-2 rounded-full border border-white/20 bg-white/5 text-white/80';
+              stagePoi.textContent = 'Interupsi: Belum dibuka';
+            }
+          }
+        }
+
+        // Glow color near end
+        if (remaining <= 10 && t.running) {
+          t.time.classList.add('text-rose-200');
+        } else {
+          t.time.classList.remove('text-rose-200');
+        }
+
+        // Special rules for Pembicara 2 & 3
+        if (t.group === 'p23' && t.running) {
+          if (elapsed >= 60 && !t.allowShown) {
+            setPoiBadge(t, 'allow');
+            showPopup({
+              title: 'Interupsi Diperbolehkan',
+              desc: `Untuk ${t.label}: mulai sekarang hingga sisa 2 menit, interupsi diperbolehkan.`,
+              theme: 'allow',
+              badge: 'Setelah 1 menit'
+            });
+            t.allowShown = true;
+          }
+          if (remaining <= 120 && !t.closeShown) {
+            setPoiBadge(t, 'close');
+            showPopup({
+              title: 'Interupsi Ditutup',
+              desc: `Untuk ${t.label}: sisa 2 menit — interupsi tidak diperbolehkan lagi.`,
+              theme: 'close',
+              badge: 'Sisa 2 menit'
+            });
+            t.closeShown = true;
+          }
+        }
+
+        // End handling
+        if (remaining === 0 && t.running && !t.endShown) {
+          t.running = false;
+          t.endShown = true;
+          t.toggleBtn.textContent = '▶️ Mulai';
+          t.card.classList.remove('breathe');
+          t.icon.classList.remove('animate-pulse');
+
+          // Hide global stage when finished
+          if (document.getElementById('globalStage')) {
+            document.getElementById('globalStage').classList.add('hidden');
+          }
+
+          // If p23 and end occurs before closeShown, make sure badge closes
+          if (t.group === 'p23' && !t.closeShown) {
+            setPoiBadge(t, 'close');
+          }
+
+          showPopup({
+            title: 'Waktu Habis',
+            desc: `${t.label} telah selesai.`,
+            theme: 'end',
+            badge: 'Selesai'
+          });
+        }
+      });
+
+      requestAnimationFrame(tick);
+    }
+
+    // Start loop
+    requestAnimationFrame(tick);
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98359def078ace0a',t:'MTc1ODU4NDEwNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
